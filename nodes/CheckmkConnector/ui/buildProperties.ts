@@ -60,6 +60,8 @@ const SERVICE_COLUMN_OPTIONS = [
 ];
 const PROBLEM_QUERY: INodeParameters = {op: '!=', left: 'state', right: '0'};
 const EMPTY_JSON: INodeParameters = {};
+const SERVICE_STATUS_LIST_OPERATION_ID = 'cmk.gui.openapi.endpoints.service._list_all_services';
+const SERVICE_STATUS_FILTER_OPERATORS = ['=', '!=', '<', '<=', '>', '>=', '~', '!~', '=~', '!=~', '~~', '!~~'];
 
 export function sanitize(value: string): string {
 	return value.replace(/[^A-Za-z0-9]/g, '_');
@@ -181,25 +183,101 @@ function operationFields(operation: ApiOperation): INodeProperties[] {
 
 	const body = operation.requestBody;
 	if (body) {
-		const schemaName = body.schemaRef?.split('/').pop();
-		const bodyDefault: INodeParameters =
-			typeof body.example === 'object' && body.example !== null
-				? (body.example as INodeParameters)
-				: EMPTY_JSON;
-		fields.push({
-			displayName: 'Body (JSON)',
-			name: fieldName('body', operation),
-			type: 'json',
-			default: bodyDefault,
-			required: body.required,
-			displayOptions,
-			description: [
-				`JSON request body for ${operation.method} ${operation.path}`,
-				schemaName ? `schema ${schemaName}` : '',
-			]
-				.filter(part => part !== '')
-				.join(', '),
-		});
+		if (operation.id === SERVICE_STATUS_LIST_OPERATION_ID) {
+			fields.push(
+				{
+					displayName: 'Sites',
+					name: fieldName('bodyField', operation, 'sites'),
+					type: 'string',
+					default: '',
+					displayOptions,
+					placeholder: 'mysite1, mysite2',
+					description: 'Optional comma-separated site names to search',
+				},
+				{
+					displayName: 'Columns (opcional, separadas por comas)',
+					name: fieldName('bodyField', operation, 'columns'),
+					type: 'string',
+					default: '',
+					displayOptions,
+					placeholder: 'host_name, description, state, plugin_output',
+					description: 'Optional. Enter any service or host column supported by the Checkmk site, separated by commas. Leave empty to use Checkmk defaults.',
+				},
+				{
+					displayName: 'Filters (opcional)',
+					name: fieldName('bodyField', operation, 'filters'),
+					type: 'fixedCollection',
+					default: {},
+					placeholder: 'Add Filter',
+					typeOptions: {multipleValues: true},
+					options: [{
+						name: 'filter',
+						displayName: 'Filter',
+						values: [
+							{
+								displayName: 'Column',
+								name: 'field',
+								type: 'string',
+								default: '',
+								required: true,
+								placeholder: 'state',
+								description: 'Any service or host column supported by the Checkmk site',
+							},
+							{
+								displayName: 'Operator',
+								name: 'operator',
+								type: 'options',
+								options: SERVICE_STATUS_FILTER_OPERATORS.map(value => ({name: value, value})),
+								default: '=',
+								required: true,
+							},
+							{
+								displayName: 'Value',
+								name: 'value',
+								type: 'string',
+								default: '',
+								required: true,
+								placeholder: '2',
+							},
+						],
+					}],
+					displayOptions,
+					description: 'Optional. Add one or more conditions to filter services. The column name is not limited to a predefined list.',
+				},
+				{
+					displayName: 'Combine Filters',
+					name: fieldName('bodyField', operation, 'filterLogic'),
+					type: 'options',
+					options: [
+						{name: 'Match all (AND)', value: 'and'},
+						{name: 'Match any (OR)', value: 'or'},
+					],
+					default: 'and',
+					displayOptions,
+					description: 'How multiple filter conditions are combined',
+				},
+			);
+		} else {
+			const schemaName = body.schemaRef?.split('/').pop();
+			const bodyDefault: INodeParameters =
+				typeof body.example === 'object' && body.example !== null
+					? (body.example as INodeParameters)
+					: EMPTY_JSON;
+			fields.push({
+				displayName: 'Body (JSON)',
+				name: fieldName('body', operation),
+				type: 'json',
+				default: bodyDefault,
+				required: body.required,
+				displayOptions,
+				description: [
+					`JSON request body for ${operation.method} ${operation.path}`,
+					schemaName ? `schema ${schemaName}` : '',
+				]
+					.filter(part => part !== '')
+					.join(', '),
+			});
+		}
 	}
 
 	if (operation.ifMatch) {

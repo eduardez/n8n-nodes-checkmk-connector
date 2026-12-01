@@ -7,6 +7,9 @@ import {filterLegacyQuery} from '../transport/compatibility';
 import type {CheckmkVersion} from '../transport/version';
 import {sanitize} from '../ui/buildProperties';
 
+const SERVICE_STATUS_LIST_OPERATION_ID = 'cmk.gui.openapi.endpoints.service._list_all_services';
+const SERVICE_STATUS_FILTER_OPERATORS = new Set(['=', '!=', '<', '<=', '>', '>=', '~', '!~', '=~', '!=~', '~~', '!~~']);
+
 function readParameter(
 	context: IExecuteFunctions,
 	itemIndex: number,
@@ -108,12 +111,71 @@ function buildHeaders(
 	return Object.keys(headers).length > 0 ? headers : undefined;
 }
 
+function buildServiceStatusListBody(
+	context: IExecuteFunctions,
+	operation: ApiOperation,
+	itemIndex: number,
+): Record<string, unknown> {
+	const body: Record<string, unknown> = {};
+	const fieldName = (suffix: string) => `bodyField_${sanitize(operation.id)}_${sanitize(suffix)}`;
+
+	const rawSites = readParameter(context, itemIndex, fieldName('sites'), '');
+	const sites = Array.isArray(rawSites)
+		? rawSites.map(site => String(site).trim()).filter(site => site !== '')
+		: String(rawSites ?? '')
+				.split(',')
+				.map(site => site.trim())
+				.filter(site => site !== '');
+	if (sites.length > 0) body.sites = sites;
+
+	const rawColumns = readParameter(context, itemIndex, fieldName('columns'), []);
+	const columns = Array.isArray(rawColumns)
+		? rawColumns.map(column => String(column).trim()).filter(column => column !== '')
+		: String(rawColumns ?? '')
+				.split(',')
+				.map(column => column.trim())
+				.filter(column => column !== '');
+	if (columns.length > 0) body.columns = columns;
+
+	const rawFilters = readParameter(context, itemIndex, fieldName('filters'), {});
+	const filterRows = typeof rawFilters === 'object' && rawFilters !== null && !Array.isArray(rawFilters) &&
+		Array.isArray((rawFilters as Record<string, unknown>).filter)
+		? ((rawFilters as Record<string, unknown>).filter as unknown[])
+		: [];
+	const conditions: Array<{op: string; left: string; right: string}> = [];
+	for (let index = 0; index < filterRows.length; index++) {
+		const row = filterRows[index];
+		if (typeof row !== 'object' || row === null || Array.isArray(row)) {
+			throw new NodeOperationError(context.getNode(), `Filter ${index + 1} must be an object`);
+		}
+		const filter = row as Record<string, unknown>;
+		const column = typeof filter.field === 'string' ? filter.field.trim() : '';
+		const operator = typeof filter.operator === 'string' ? filter.operator : '';
+		if (column === '' || !SERVICE_STATUS_FILTER_OPERATORS.has(operator) || filter.value === undefined || filter.value === null) {
+			throw new NodeOperationError(context.getNode(), `Filter ${index + 1} needs a column, supported operator, and value`);
+		}
+		conditions.push({op: operator, left: column, right: String(filter.value)});
+	}
+	if (conditions.length === 1) {
+		body.query = conditions[0];
+	} else if (conditions.length > 1) {
+		const rawLogic = readParameter(context, itemIndex, fieldName('filterLogic'), 'and');
+		const logic = rawLogic === 'or' ? 'or' : 'and';
+		body.query = {op: logic, expr: conditions};
+	}
+
+	return body;
+}
+
 function buildBody(
 	context: IExecuteFunctions,
 	operation: ApiOperation,
 	itemIndex: number,
 ): unknown {
 	if (!operation.requestBody) return undefined;
+	if (operation.id === SERVICE_STATUS_LIST_OPERATION_ID) {
+		return buildServiceStatusListBody(context, operation, itemIndex);
+	}
 	const field = `body_${sanitize(operation.id)}`;
 	const raw = readParameter(context, itemIndex, field);
 	const parsed = parseJsonField(context, raw, field);
