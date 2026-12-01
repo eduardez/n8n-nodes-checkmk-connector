@@ -156,7 +156,9 @@ This catalog operation uses separate body inputs instead of one **Body (JSON)** 
 target Checkmk site), and repeatable **Filters** with **Column**, **Operator** and **Value**.
 **Combine Filters** chooses whether multiple filters use AND or OR. All these inputs are
 optional; the node builds `sites` and `columns` as arrays and the filter expression as a Checkmk
-query object. Use **Service Status → Get** to retrieve services for one host.
+  query object. On Checkmk versions before 2.4, the node automatically uses the deprecated GET
+  endpoint; the **Sites** field is unavailable there, so select the site through **Site Override**
+  or the credential. Use **Service Status → Get** to retrieve services for one host.
 
 ### Monitoring details
 
