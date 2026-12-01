@@ -249,8 +249,8 @@ function operationFields(operation: ApiOperation): INodeProperties[] {
 					name: fieldName('bodyField', operation, 'filterLogic'),
 					type: 'options',
 					options: [
-						{name: 'Match all (AND)', value: 'and'},
-						{name: 'Match any (OR)', value: 'or'},
+						{name: 'Match All (AND)', value: 'and'},
+						{name: 'Match Any (OR)', value: 'or'},
 					],
 					default: 'and',
 					displayOptions,
