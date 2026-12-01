@@ -3,7 +3,7 @@ import {NodeOperationError} from 'n8n-workflow';
 
 import type {ApiOperation, ApiParameter} from '../catalog/types';
 import type {CheckmkClient, CheckmkRequestOptions} from '../transport/CheckmkClient';
-import {filterLegacyQuery} from '../transport/compatibility';
+import {filterLegacyQuery, isLegacyStatusApi} from '../transport/compatibility';
 import type {CheckmkVersion} from '../transport/version';
 import {sanitize} from '../ui/buildProperties';
 
@@ -217,6 +217,24 @@ export async function executeCatalogOperation(
 		headers: buildHeaders(context, operation, itemIndex),
 		body: buildBody(context, operation, itemIndex),
 	};
+	if (operation.id === SERVICE_STATUS_LIST_OPERATION_ID && isLegacyStatusApi(version)) {
+		const body = requestOptions.body as Record<string, unknown>;
+		if (Array.isArray(body.sites) && body.sites.length > 0) {
+			throw new NodeOperationError(
+				context.getNode(),
+				'Checkmk before 2.4 does not support the Sites field for Service Status → Get Many. Select the target site with Site Override or the credential.',
+			);
+		}
+		const legacyRequest: CheckmkRequestOptions = {
+			method: 'GET',
+			path: operation.path,
+			query: {
+				...(Array.isArray(body.columns) ? {columns: body.columns} : {}),
+				...(body.query !== undefined ? {query: JSON.stringify(body.query)} : {}),
+			},
+		};
+		return client.requestAll(legacyRequest, true, 50);
+	}
 
 	if (operation.ifMatch) {
 		const field = `ifMatch_${sanitize(operation.id)}`;
