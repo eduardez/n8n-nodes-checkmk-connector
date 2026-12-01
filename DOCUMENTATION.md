@@ -80,6 +80,9 @@ names:
   repeated keys (`arrayFormat: "repeat"`)
 - JSON body fields accept objects or arrays, are required when the OpenAPI operation requires
   a body, and are omitted for `GET`/`DELETE` when empty
+- Service Status `Get Many` maps its optional Sites, Columns and repeatable filter controls into
+  the corresponding fields of its required JSON body; filter controls become a single query
+  object or an `and`/`or` expression. An empty search still sends an empty object
 - `If-Match` defaults to `*` and is sent verbatim, quotes included
 - paginated operations call `requestAll` with the item's Return All / Limit settings
 

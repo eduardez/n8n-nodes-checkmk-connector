@@ -94,6 +94,7 @@ path_<operationId>_<param>     e.g. path_cmk_gui_openapi_endpoints_host_config_u
 query_<operationId>_<param>
 header_<operationId>_<param>
 body_<operationId>          JSON request body (defaults to the OpenAPI example)
+bodyField_<operationId>_<field>  typed field inside a supported request body
 ifMatch_<operationId>       ETag sent as If-Match, "*" by default
 returnAll_<operationId>     follow pagination links
 limit_<operationId>         page size when Return All is off
@@ -147,6 +148,15 @@ Live Status reads use `POST /domain-types/{host,service}/collections/all` on Che
 - **Get Host with Status** nests live data under `host_status` so status columns never
   overwrite configuration attributes. **Get Hosts with Status** returns every configuration
   by default (**Return All** on), makes one bulk status request, and joins both by host name.
+
+### Service Status → Get Many
+
+This catalog operation uses separate body inputs instead of one **Body (JSON)** field:
+**Sites** (comma-separated), **Columns** (comma-separated, accepts any column supported by the
+target Checkmk site), and repeatable **Filters** with **Column**, **Operator** and **Value**.
+**Combine Filters** chooses whether multiple filters use AND or OR. All these inputs are
+optional; the node builds `sites` and `columns` as arrays and the filter expression as a Checkmk
+query object. Use **Service Status → Get** to retrieve services for one host.
 
 ### Monitoring details
 
