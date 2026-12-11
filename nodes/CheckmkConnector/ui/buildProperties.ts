@@ -26,7 +26,6 @@ const HOST_COLUMN_OPTIONS = [
 	...HOST_COLUMNS,
 	'last_state',
 	'last_hard_state',
-	'state_type',
 	'acknowledged',
 	'acknowledged_by',
 	'checks_enabled',
