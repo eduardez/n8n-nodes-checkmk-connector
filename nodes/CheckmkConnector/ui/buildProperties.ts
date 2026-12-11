@@ -8,7 +8,7 @@ export const LIVE_STATUS_RESOURCE = 'liveStatus';
 export const CUSTOM_API_RESOURCE = 'customApi';
 export const MONITORING_RESOURCE = 'monitoring';
 
-const HOST_COLUMNS = ['name', 'state', 'plugin_output', 'address', 'alias', 'last_check'];
+const HOST_COLUMNS = ['name', 'state', 'state_type', 'plugin_output', 'address', 'alias', 'last_check'];
 const SERVICE_COLUMNS = ['host_name', 'description', 'state', 'state_type', 'last_check', 'plugin_output'];
 const PROBLEM_COLUMNS = [
 	'host_name',
@@ -26,7 +26,6 @@ const HOST_COLUMN_OPTIONS = [
 	...HOST_COLUMNS,
 	'last_state',
 	'last_hard_state',
-	'state_type',
 	'acknowledged',
 	'acknowledged_by',
 	'checks_enabled',

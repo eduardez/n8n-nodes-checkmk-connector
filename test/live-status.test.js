@@ -42,6 +42,7 @@ test('getHostWithStatus nests live status under host_status', async () => {
 	assert.deepEqual(statusRequest.options.body.columns, [
 		'name',
 		'state',
+		'state_type',
 		'plugin_output',
 		'address',
 		'alias',
