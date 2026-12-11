@@ -9,7 +9,7 @@ const HOST_STATUS_PATH = '/domain-types/host/collections/all';
 const HOST_COMMENTS_PATH = '/domain-types/comment/collections/host';
 const HOST_DOWNTIMES_PATH = '/domain-types/downtime/collections/all';
 const SERVICE_STATUS_PATH = '/domain-types/service/collections/all';
-const HOST_COLUMNS = ['name', 'state', 'plugin_output', 'address', 'alias', 'last_check'];
+const HOST_COLUMNS = ['name', 'state', 'state_type', 'plugin_output', 'address', 'alias', 'last_check'];
 const SERVICE_COLUMNS = [
 	'host_name',
 	'description',
