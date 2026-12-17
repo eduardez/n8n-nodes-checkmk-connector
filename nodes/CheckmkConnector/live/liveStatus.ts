@@ -268,6 +268,22 @@ export async function attachHostStatus(
 			})
 			.filter((hostName): hostName is string => hostName !== undefined),
 	);
+	const commentsByHost = new Map<string, StatusItem[]>();
+	if (commentFilter === 'true') {
+		for (const comment of comments) {
+			const extensions = comment.extensions ?? {};
+			const hostName =
+				typeof extensions.host_name === 'string'
+					? extensions.host_name
+					: typeof comment.host_name === 'string'
+						? comment.host_name
+						: undefined;
+			if (hostName === undefined) continue;
+			const existing = commentsByHost.get(hostName) ?? [];
+			existing.push(comment);
+			commentsByHost.set(hostName, existing);
+		}
+	}
 	const downtimes =
 		downtimeFilter === ''
 			? []
@@ -297,7 +313,12 @@ export async function attachHostStatus(
 	const joined = rows.map(config => {
 		if (typeof config !== 'object' || config === null) return config;
 		const hostName = String((config as {id?: unknown}).id ?? '');
-		return {...config, host_status: normalizeStatusItem(statusByHost.get(hostName))};
+		const hostComments = commentsByHost.get(hostName);
+		return {
+			...config,
+			host_status: normalizeStatusItem(statusByHost.get(hostName)),
+			...(commentFilter === 'true' ? {host_comments: hostComments ?? []} : {}),
+		};
 	});
 	const filtered =
 		statusStates.length === 0 && commentFilter === '' && downtimeFilter === ''
