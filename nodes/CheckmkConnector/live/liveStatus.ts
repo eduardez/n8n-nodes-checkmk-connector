@@ -8,6 +8,8 @@ import type {CheckmkVersion} from '../transport/version';
 const HOST_STATUS_PATH = '/domain-types/host/collections/all';
 const HOST_COMMENTS_PATH = '/domain-types/comment/collections/host';
 const HOST_DOWNTIMES_PATH = '/domain-types/downtime/collections/all';
+const SERVICE_COMMENTS_PATH = '/domain-types/comment/collections/service';
+const SERVICE_DOWNTIMES_PATH = '/domain-types/downtime/collections/all';
 const SERVICE_STATUS_PATH = '/domain-types/service/collections/all';
 const HOST_COLUMNS = ['name', 'state', 'state_type', 'plugin_output', 'address', 'alias', 'last_check'];
 const SERVICE_COLUMNS = [
@@ -224,6 +226,45 @@ export const HOST_CONFIG_STATUS_OPERATIONS = new Set([
 	'cmk.gui.openapi.endpoints.host_config.show_host',
 	'cmk.gui.openapi.endpoints.host_config.list_hosts',
 ]);
+
+export async function filterServiceStatusResult(
+	client: CheckmkClient,
+	result: unknown,
+	commentFilter = '',
+	downtimeFilter = '',
+): Promise<unknown> {
+	if (commentFilter === '' && downtimeFilter === '') return result;
+	const rows =
+		typeof result === 'object' && result !== null && Array.isArray((result as {value?: unknown}).value)
+			? ((result as {value: unknown[]}).value as StatusItem[])
+			: Array.isArray(result)
+				? (result as StatusItem[])
+				: [];
+	const key = (item: StatusItem) => {
+		const extensions = item.extensions ?? {};
+		const host = typeof extensions.host_name === 'string' ? extensions.host_name : item.host_name;
+		const service = typeof extensions.description === 'string' ? extensions.description : item.description;
+		return typeof host === 'string' && typeof service === 'string' ? `${host}\u0000${service}` : undefined;
+	};
+	const comments = commentFilter === '' ? [] : await client.requestAll<StatusItem>(
+		{method: 'GET', path: SERVICE_COMMENTS_PATH}, true, 0,
+	);
+	const downtimes = downtimeFilter === '' ? [] : await client.requestAll<StatusItem>(
+		{method: 'GET', path: SERVICE_DOWNTIMES_PATH}, true, 0,
+	);
+	const commentsSet = new Set(comments.map(key).filter((value): value is string => value !== undefined));
+	const downtimeSet = new Set(downtimes.map(key).filter((value): value is string => value !== undefined));
+	const filtered = rows.filter(row => {
+		const rowKey = key(row);
+		const commentMatches = commentFilter === '' || (commentFilter === 'true' ? commentsSet.has(rowKey ?? '') : !commentsSet.has(rowKey ?? ''));
+		const downtimeMatches = downtimeFilter === '' || (downtimeFilter === 'true' ? downtimeSet.has(rowKey ?? '') : !downtimeSet.has(rowKey ?? ''));
+		return commentMatches && downtimeMatches;
+	});
+	if (typeof result === 'object' && result !== null && Array.isArray((result as {value?: unknown}).value)) {
+		return {...(result as Record<string, unknown>), value: filtered};
+	}
+	return filtered;
+}
 
 /**
  * Merges the live host status into host_config results, nested under

@@ -143,6 +143,10 @@ function buildServiceStatusListBody(
 		? ((rawFilters as Record<string, unknown>).filter as unknown[])
 		: [];
 	const conditions: Array<{op: string; left: string; right: string}> = [];
+	const rawStatusFilter = String(readParameter(context, itemIndex, fieldName('statusFilter'), '') ?? '');
+	if (['0', '1', '2', '3'].includes(rawStatusFilter)) {
+		conditions.push({op: '=', left: 'state', right: rawStatusFilter});
+	}
 	for (let index = 0; index < filterRows.length; index++) {
 		const row = filterRows[index];
 		if (typeof row !== 'object' || row === null || Array.isArray(row)) {
