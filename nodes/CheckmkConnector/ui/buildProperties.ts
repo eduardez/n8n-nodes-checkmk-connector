@@ -61,6 +61,18 @@ const PROBLEM_QUERY: INodeParameters = {op: '!=', left: 'state', right: '0'};
 const EMPTY_JSON: INodeParameters = {};
 const SERVICE_STATUS_LIST_OPERATION_ID = 'cmk.gui.openapi.endpoints.service._list_all_services';
 const SERVICE_STATUS_FILTER_OPERATORS = ['=', '!=', '<', '<=', '>', '>=', '~', '!~', '=~', '!=~', '~~', '!~~'];
+const SERVICE_STATUS_COLUMNS = [
+	'host_name',
+	'description',
+	'state',
+	'state_type',
+	'plugin_output',
+	'last_check',
+	'tag_Product_Categorization_Tier_1',
+	'tag_Product_Categorization_Tier_2',
+	'tag_Product_Categorization_Tier_3',
+	'tag_site_id',
+];
 
 export function sanitize(value: string): string {
 	return value.replace(/[^A-Za-z0-9]/g, '_');
@@ -197,10 +209,51 @@ function operationFields(operation: ApiOperation): INodeProperties[] {
 					displayName: 'Columns (opcional, separadas por comas)',
 					name: fieldName('bodyField', operation, 'columns'),
 					type: 'string',
-					default: '',
+					default: SERVICE_STATUS_COLUMNS.join(', '),
 					displayOptions,
 					placeholder: 'host_name, description, state, plugin_output',
 					description: 'Optional. Enter any service or host column supported by the Checkmk site, separated by commas. Leave empty to use Checkmk defaults.',
+				},
+				{
+					displayName: 'Service Status Filter',
+					name: fieldName('bodyField', operation, 'statusFilter'),
+					type: 'options',
+					default: '',
+					options: [
+						{name: 'Any', value: ''},
+						{name: '0 - OK', value: '0'},
+						{name: '1 - WARN', value: '1'},
+						{name: '2 - CRIT', value: '2'},
+						{name: '3 - UNKNOWN', value: '3'},
+					],
+					displayOptions,
+					description: 'Optional service state filter.',
+				},
+				{
+					displayName: 'Service Has Comment',
+					name: fieldName('bodyField', operation, 'commentFilter'),
+					type: 'options',
+					default: '',
+					options: [
+						{name: 'Any', value: ''},
+						{name: 'True - Has Comments', value: 'true'},
+						{name: 'False - No Comments', value: 'false'},
+					],
+					displayOptions,
+					description: 'Optional filter for services with or without comments.',
+				},
+				{
+					displayName: 'Service Has Downtime',
+					name: fieldName('bodyField', operation, 'downtimeFilter'),
+					type: 'options',
+					default: '',
+					options: [
+						{name: 'Any', value: ''},
+						{name: 'True - Has Downtime', value: 'true'},
+						{name: 'False - No Downtime', value: 'false'},
+					],
+					displayOptions,
+					description: 'Optional filter for services with or without downtime.',
 				},
 				{
 					displayName: 'Filters (opcional)',

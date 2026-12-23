@@ -18,6 +18,7 @@ import {
 	getHostsWithStatus,
 	getProblems,
 	getServices,
+	filterServiceStatusResult,
 } from './live/liveStatus';
 import {acknowledgeProblem, scheduleDowntime} from './monitoring/monitoring';
 import {CheckmkClient} from './transport/CheckmkClient';
@@ -25,7 +26,7 @@ import type {CheckmkCredentials} from './transport/CheckmkClient';
 import {toNodeApiError} from './transport/errors';
 import type {CheckmkVersion} from './transport/version';
 import {probeCheckmkVersion} from './transport/version';
-import {buildProperties, CUSTOM_API_RESOURCE, LIVE_STATUS_RESOURCE, MONITORING_RESOURCE} from './ui/buildProperties';
+import {buildProperties, CUSTOM_API_RESOURCE, LIVE_STATUS_RESOURCE, MONITORING_RESOURCE, sanitize} from './ui/buildProperties';
 
 const LIVE_STATUS_OPERATIONS: Record<string, (context: IExecuteFunctions, client: CheckmkClient, itemIndex: number, version?: CheckmkVersion) => Promise<unknown>> = {
 	getHost: getHostWithStatus,
@@ -129,6 +130,12 @@ export class CheckmkConnector implements INodeType {
 						throw new NodeOperationError(this.getNode(), `Unknown operation "${operationId}"`);
 					}
 					result = await executeCatalogOperation(this, client, itemIndex, operation, version);
+					if (operation.id === 'cmk.gui.openapi.endpoints.service._list_all_services') {
+						const fieldPrefix = `bodyField_${sanitize(operation.id)}_`;
+						const commentFilter = String(this.getNodeParameter(`${fieldPrefix}commentFilter`, itemIndex, ''));
+						const downtimeFilter = String(this.getNodeParameter(`${fieldPrefix}downtimeFilter`, itemIndex, ''));
+						result = await filterServiceStatusResult(client, result, commentFilter, downtimeFilter);
+					}
 					if (HOST_CONFIG_STATUS_OPERATIONS.has(operation.id)) {
 						const rawStates = this.getNodeParameter('hostStatusFilter', itemIndex, []);
 						const statusStates = (Array.isArray(rawStates) ? rawStates : [rawStates])
