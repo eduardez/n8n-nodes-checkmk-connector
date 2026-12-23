@@ -220,14 +220,14 @@ function operationFields(operation: ApiOperation): INodeProperties[] {
 					type: 'options',
 					default: '',
 					options: [
-						{name: 'Any', value: ''},
 						{name: '0 - OK', value: '0'},
 						{name: '1 - WARN', value: '1'},
 						{name: '2 - CRIT', value: '2'},
 						{name: '3 - UNKNOWN', value: '3'},
+						{name: 'Any', value: ''},
 					],
 					displayOptions,
-					description: 'Optional service state filter.',
+					description: 'Optional service state filter',
 				},
 				{
 					displayName: 'Service Has Comment',
@@ -236,11 +236,11 @@ function operationFields(operation: ApiOperation): INodeProperties[] {
 					default: '',
 					options: [
 						{name: 'Any', value: ''},
-						{name: 'True - Has Comments', value: 'true'},
 						{name: 'False - No Comments', value: 'false'},
+						{name: 'True - Has Comments', value: 'true'},
 					],
 					displayOptions,
-					description: 'Optional filter for services with or without comments.',
+					description: 'Optional filter for services with or without comments',
 				},
 				{
 					displayName: 'Service Has Downtime',
@@ -249,11 +249,11 @@ function operationFields(operation: ApiOperation): INodeProperties[] {
 					default: '',
 					options: [
 						{name: 'Any', value: ''},
-						{name: 'True - Has Downtime', value: 'true'},
 						{name: 'False - No Downtime', value: 'false'},
+						{name: 'True - Has Downtime', value: 'true'},
 					],
 					displayOptions,
-					description: 'Optional filter for services with or without downtime.',
+					description: 'Optional filter for services with or without downtime',
 				},
 				{
 					displayName: 'Filters (opcional)',
