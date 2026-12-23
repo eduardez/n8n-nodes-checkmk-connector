@@ -233,6 +233,7 @@ export async function filterServiceStatusResult(
 	result: unknown,
 	commentFilter = '',
 	downtimeFilter = '',
+	site = '',
 ): Promise<unknown> {
 	const rows =
 		typeof result === 'object' && result !== null && Array.isArray((result as {value?: unknown}).value)
@@ -294,7 +295,7 @@ export async function filterServiceStatusResult(
 			]
 				.map(tag => [tag, attributes[tag] ?? null]),
 		);
-		return {...row, ...tagFields};
+		return {...row, ...tagFields, site};
 	});
 	const filtered = enriched.filter(row => {
 		const rowKey = key(row);
