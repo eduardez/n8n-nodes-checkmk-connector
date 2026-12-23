@@ -10,6 +10,7 @@ const HOST_COMMENTS_PATH = '/domain-types/comment/collections/host';
 const HOST_DOWNTIMES_PATH = '/domain-types/downtime/collections/all';
 const SERVICE_COMMENTS_PATH = '/domain-types/comment/collections/service';
 const SERVICE_DOWNTIMES_PATH = '/domain-types/downtime/collections/all';
+const HOST_CONFIG_PATH = '/domain-types/host_config/collections/all';
 const SERVICE_STATUS_PATH = '/domain-types/service/collections/all';
 const HOST_COLUMNS = ['name', 'state', 'state_type', 'plugin_output', 'address', 'alias', 'last_check'];
 const SERVICE_COLUMNS = [
@@ -233,13 +234,37 @@ export async function filterServiceStatusResult(
 	commentFilter = '',
 	downtimeFilter = '',
 ): Promise<unknown> {
-	if (commentFilter === '' && downtimeFilter === '') return result;
 	const rows =
 		typeof result === 'object' && result !== null && Array.isArray((result as {value?: unknown}).value)
 			? ((result as {value: unknown[]}).value as StatusItem[])
 			: Array.isArray(result)
 				? (result as StatusItem[])
 				: [];
+	const hostConfigs = await client.requestAll<StatusItem>(
+		{method: 'GET', path: HOST_CONFIG_PATH},
+		true,
+		0,
+	);
+	const hostAttributes = new Map<string, Record<string, unknown>>();
+	for (const host of hostConfigs) {
+		const hostName =
+			typeof host.id === 'string'
+				? host.id
+				: typeof host.extensions?.name === 'string'
+					? host.extensions.name
+					: undefined;
+		if (hostName === undefined) continue;
+		const extensions = host.extensions ?? {};
+		const attributes =
+			(typeof extensions.attributes === 'object' && extensions.attributes !== null
+				? extensions.attributes
+				: typeof extensions.effective_attributes === 'object' && extensions.effective_attributes !== null
+					? extensions.effective_attributes
+				: typeof host.attributes === 'object' && host.attributes !== null
+					? host.attributes
+					: {}) as Record<string, unknown>;
+		hostAttributes.set(hostName, attributes);
+	}
 	const key = (item: StatusItem) => {
 		const extensions = item.extensions ?? {};
 		const host = typeof extensions.host_name === 'string' ? extensions.host_name : item.host_name;
@@ -254,7 +279,24 @@ export async function filterServiceStatusResult(
 	);
 	const commentsSet = new Set(comments.map(key).filter((value): value is string => value !== undefined));
 	const downtimeSet = new Set(downtimes.map(key).filter((value): value is string => value !== undefined));
-	const filtered = rows.filter(row => {
+	const enriched = rows.map(row => {
+		const extensions = row.extensions ?? {};
+		const hostName = typeof extensions.host_name === 'string' ? extensions.host_name : row.host_name;
+		const attributes = typeof hostName === 'string' ? hostAttributes.get(hostName) ?? {} : {};
+		const tagFields = Object.fromEntries(
+			[
+				'tag_Product_Categorization_Tier_1',
+				'tag_Product_Categorization_Tier_2',
+				'tag_Product_Categorization_Tier_3',
+				'tag_site_id',
+				'tag_Organizacion_Soporte',
+				'tag_Grupo_Soporte',
+			]
+				.map(tag => [tag, attributes[tag] ?? null]),
+		);
+		return {...row, ...tagFields};
+	});
+	const filtered = enriched.filter(row => {
 		const rowKey = key(row);
 		const commentMatches = commentFilter === '' || (commentFilter === 'true' ? commentsSet.has(rowKey ?? '') : !commentsSet.has(rowKey ?? ''));
 		const downtimeMatches = downtimeFilter === '' || (downtimeFilter === 'true' ? downtimeSet.has(rowKey ?? '') : !downtimeSet.has(rowKey ?? ''));
