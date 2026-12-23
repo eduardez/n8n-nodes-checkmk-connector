@@ -134,7 +134,8 @@ export class CheckmkConnector implements INodeType {
 						const fieldPrefix = `bodyField_${sanitize(operation.id)}_`;
 						const commentFilter = String(this.getNodeParameter(`${fieldPrefix}commentFilter`, itemIndex, ''));
 						const downtimeFilter = String(this.getNodeParameter(`${fieldPrefix}downtimeFilter`, itemIndex, ''));
-						result = await filterServiceStatusResult(client, result, commentFilter, downtimeFilter);
+						const site = String(this.getNodeParameter('siteOverride', itemIndex, '')).trim();
+						result = await filterServiceStatusResult(client, result, commentFilter, downtimeFilter, site);
 					}
 					if (HOST_CONFIG_STATUS_OPERATIONS.has(operation.id)) {
 						const rawStates = this.getNodeParameter('hostStatusFilter', itemIndex, []);
