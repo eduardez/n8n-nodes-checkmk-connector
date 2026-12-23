@@ -72,6 +72,8 @@ const SERVICE_STATUS_COLUMNS = [
 	'tag_Product_Categorization_Tier_2',
 	'tag_Product_Categorization_Tier_3',
 	'tag_site_id',
+	'tag_Organizacion_Soporte',
+	'tag_Grupo_Soporte',
 ];
 
 export function sanitize(value: string): string {
