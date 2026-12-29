@@ -269,7 +269,14 @@ export async function filterServiceStatusResult(
 	const key = (item: StatusItem) => {
 		const extensions = item.extensions ?? {};
 		const host = typeof extensions.host_name === 'string' ? extensions.host_name : item.host_name;
-		const service = typeof extensions.description === 'string' ? extensions.description : item.description;
+		const service =
+			typeof extensions.service_description === 'string'
+				? extensions.service_description
+				: typeof extensions.description === 'string'
+					? extensions.description
+					: typeof item.service_description === 'string'
+						? item.service_description
+						: item.description;
 		return typeof host === 'string' && typeof service === 'string' ? `${host}\u0000${service}` : undefined;
 	};
 	const comments = commentFilter === '' ? [] : await client.requestAll<StatusItem>(
